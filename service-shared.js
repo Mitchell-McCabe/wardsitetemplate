@@ -25,7 +25,7 @@ window.NPService=(function(){
   }
   const kind=el('select',{id:prefix+'kind',required:''},kinds.map(([k,l])=>el('option',{value:k},l)));kind.value=initial.kind||options.kind||'lend';fields.kind=kind;
   root.appendChild(el('div',{class:'field'},[el('label',{for:kind.id},'What would you like to share?'),kind]));
-  const title=field('title','Title','text',120,true),details=field('details','Details','textarea',4000,true);
+  const title=field('title','Title','text',120,true),details=field('details','Description','textarea',4000,true);
   field('category','Category (optional)','text',80);
   const location=field('location','Neighborhood / location (optional)','text',200),timing=field('timing','Availability or timing (optional)','text',200);
   field('event_date','Date (optional)','date');
@@ -34,13 +34,51 @@ window.NPService=(function(){
   const contactHelp=el('p',{id:prefix+'contact-help',class:'muted'},'Enter at least one contact method: phone number or email. Both are welcome, but only one is required.');root.appendChild(contactHelp);
   const phone=field('phone','Phone number','tel',40),email=field('email','Email','email',200);
   phone.input.setAttribute('aria-describedby',contactHelp.id);email.input.setAttribute('aria-describedby',contactHelp.id);
-  field('contact_note','Contact instructions (optional)','text',300);field('contact_note','Contact instructions (optional)','text',300).input.placeholder='Text first, evenings, pickup arrangements…';
+  field('contact_note','Contact instructions (optional)','text',300).input.placeholder='Text first, evenings, pickup arrangements…';
   const note=el('p',{class:'notice sb-review-notice'});root.appendChild(note);
   if(!options.admin){const consent=el('input',{type:'checkbox',required:''});root.appendChild(el('label',{class:'check sb-consent'},[consent,el('span',{},'I agree to share this listing and let people viewing it reveal my contact information to coordinate.')]));}
   const trap=el('input',{type:'text',tabindex:'-1',autocomplete:'off','aria-label':'Leave blank'});root.appendChild(el('div',{class:'honeypot','aria-hidden':'true'},trap));
-  function update(){const k=kind.value,labels={lend:['Item available to lend','Include condition, availability, pickup arrangements, and return expectations.'],borrow:['Item you need to borrow','Include size, quantity, how long you need it, and pickup plans.'],need_help:['What do you need help with?','Describe the help needed, timing, and any tools or skills involved.'],offer_help:['What can you help with?','Describe your skills, the help you can offer, and your availability.'],project:['Project title','Describe the work, tools or supplies, volunteer needs, and any special instructions.']}[k];title.title.textContent=labels[0];details.input.placeholder=labels[1];location.input.required=k==='project';location.title.textContent=k==='project'?'Project location':'Neighborhood / location (optional)';timing.title.textContent=k==='borrow'?'How long do you need it? (optional)':'Availability or timing (optional)';note.textContent=k==='project'?'Service projects are sent to leaders for approval before appearing on the board.':options.review?'This listing will be reviewed by a leader before appearing on the board.':'This listing will appear on the board after you submit it.';if(options.admin)note.textContent='Saving edits preserves the current approval decision. Use Approve to publish a pending listing.';}
+  const examples={
+   lend:['e.g. Folding table','Include condition, availability, pickup arrangements, and return expectations.'],
+   borrow:['e.g. Extension ladder','Include size, quantity, how long you need it, and pickup plans.'],
+   need_help:['e.g. Help moving a couch','Describe the help needed, timing, and any tools or skills involved.'],
+   offer_help:['e.g. Yard work','Describe your skills, the help you can offer, and your availability.'],
+   project:['e.g. Park cleanup','Describe the work, tools or supplies, volunteer needs, and any special instructions.']
+  };
+  function update(){
+   const k=kind.value;
+   const [titleExample,descriptionPrompt]=examples[k];
+   title.input.placeholder=titleExample;
+   details.input.placeholder=descriptionPrompt;
+   location.input.required=k==='project';
+   location.title.textContent=k==='project'?'Project location':'Neighborhood / location (optional)';
+   timing.title.textContent=k==='borrow'?'How long do you need it? (optional)':'Availability or timing (optional)';
+   if(options.admin)note.textContent='Saving edits preserves the current approval decision. Use Approve to publish a pending listing.';
+   else if(k==='project')note.textContent='Service projects are sent to leaders for approval before appearing on the board.';
+   else if(options.review)note.textContent='This listing will be reviewed by a leader before appearing on the board.';
+   else note.textContent='This listing will appear on the board after you submit it.';
+  }
   kind.addEventListener('change',update);update();
-  return{el:root,fields,values:()=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()])),website:()=>trap.value,validate:()=>{const p=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]));if(p.title.length<3||p.details.length<5)return'Add a title and a description.';if(!p.phone&&!p.email)return'Enter a phone number or email.';if(p.phone&&(p.phone.replace(/\D/g,'').length<10||p.phone.replace(/\D/g,'').length>15))return'Enter a valid phone number.';if(p.kind==='project'&&!p.event_date&&!p.timing)return'Enter a date or timing for the project.';return'';}};
+  function values(){return Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value.trim()]));}
+  function validate(){
+   const p=values();
+   if(p.title.length<3){
+    title.input.focus({preventScroll:true});
+    title.wrap.scrollIntoView({block:'center'});
+    return 'Enter a title of at least 3 characters.';
+   }
+   if(p.details.length<5){
+    details.input.focus({preventScroll:true});
+    details.wrap.scrollIntoView({block:'center'});
+    return 'Enter a description of at least 5 characters.';
+   }
+   if(!p.phone&&!p.email)return 'Enter a phone number or email.';
+   const phoneDigits=p.phone.replace(/\D/g,'').length;
+   if(p.phone&&(phoneDigits<10||phoneDigits>15))return 'Enter a valid phone number.';
+   if(p.kind==='project'&&!p.event_date&&!p.timing)return 'Enter a date or timing for the project.';
+   return '';
+  }
+  return{el:root,fields,values,website:()=>trap.value,validate};
  }
  return{kinds,label,date,contact,facts,card,form};
 })();
