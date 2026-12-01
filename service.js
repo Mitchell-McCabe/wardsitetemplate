@@ -2,7 +2,16 @@
  const {el,rpc}=NP,S=NPService,$=id=>document.getElementById(id);let kind='all',page=1,query='',mine=false,busy=false,review=false,loadId=0,detailVersion=0,boardEnabled=true;
  function keys(){try{return JSON.parse(localStorage.getItem('ward-service-listings')||'[]').filter(x=>x&&typeof x.id==='string'&&typeof x.token==='string').slice(0,100);}catch{return[];}}
  function saveKey(value){const list=keys().filter(x=>x.id!==value.id);list.unshift({id:value.id,token:value.manage_token});try{localStorage.setItem('ward-service-listings',JSON.stringify(list.slice(0,100)));return true;}catch{return false;}}
- function dialog(title){detailVersion++;$('sb-dialog-title').textContent=title;$('sb-dialog-error').hidden=true;$('sb-dialog-body').replaceChildren();if(!$('sb-dialog').open)$('sb-dialog').showModal();document.body.classList.add('signup-open');}
+ function dialog(title){
+  detailVersion++;
+  const modal=$('sb-dialog');
+  $('sb-dialog-title').textContent=title;
+  $('sb-dialog-error').hidden=true;
+  $('sb-dialog-body').replaceChildren();
+  if(!modal.open)modal.showModal();
+  modal.querySelector('.signup-card').scrollTop=0;
+  document.body.classList.add('signup-open');
+ }
  function error(e){$('sb-dialog-error').textContent=e.message;$('sb-dialog-error').hidden=false;}
  $('sb-close').addEventListener('click',()=>{if(!busy)$('sb-dialog').close();});$('sb-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('sb-dialog').addEventListener('close',()=>document.body.classList.remove('signup-open'));
  function filters(){
